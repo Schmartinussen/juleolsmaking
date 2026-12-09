@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juleølsmaking</title>
+<meta name="description" content="Resultater fra den årlige juleølsmakingen, 2015–2025.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍺</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root{
+  --bg:#faf9f5;--panel:#ffffff;--fg:#1f1e1d;--muted:#6b6862;--line:#e6e3da;--grid:#efece4;--axis:#c9c5ba;
+  --ok:#2f7d4f;--bad:#b3412e;--muted-dot:#b9b5aa;--tip:#ffffff;
+  --c0:#c0562f;--c1:#2c6e8f;--c2:#5b8c3a;--c3:#8a5aa8;--c4:#c49a2b;--c5:#3b8f86;--c6:#a8476b;--c7:#6b6fbf;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1c1b19;--panel:#262522;--fg:#f0eee8;--muted:#a8a49a;--line:#3a3833;--grid:#312f2b;--axis:#4d4a43;
+  --ok:#6cc08b;--bad:#e7806b;--muted-dot:#5e5b54;--tip:#2f2e2a;
+  --c0:#e27b52;--c1:#5fa6cc;--c2:#8cc163;--c3:#b48ad1;--c4:#e0bb55;--c5:#5fbfb3;--c6:#d77a9c;--c7:#9a9ee6;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 48px;display:flex;flex-direction:column;gap:24px}
+h1{font-family:var(--serif);font-weight:400;font-size:2.2rem;margin:0}
+.lede{margin:0;max-width:62ch;font-size:1.05rem}
+.lede b{font-weight:600;font-variant-numeric:tabular-nums}
+.yearrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.card h2{font-size:1.1rem;font-weight:600;margin:0 0 4px}
+.card h3{font-size:1rem;font-weight:600;margin:18px 0 6px}
+.card>p{margin:0 0 12px;font-size:.85rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.kpi-label{font-size:.85rem;color:var(--muted)}
+.kpi-val{font-family:var(--serif);font-size:2rem;font-variant-numeric:tabular-nums;line-height:1.2;margin:4px 0}
+.kpi-best{font-size:1.1rem;font-weight:600;line-height:1.25;margin:6px 0}
+.kpi-sub{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
+.chart{position:relative;min-height:240px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .tick text{fill:var(--muted);font-size:12px;font-family:var(--sans)}
+.chart .domain,.chart .tick line{stroke:var(--axis)}
+.chart .gridl line{stroke:var(--grid)}.chart .gridl .domain{display:none}
+.tip{position:absolute;pointer-events:none;z-index:5;background:var(--tip);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:.8rem;max-width:240px;line-height:1.4}
+.tip b{font-weight:600}.tip span{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rank li{display:grid;grid-template-columns:1.6em 1fr auto;gap:10px;align-items:start}
+.rank .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.rank .nm{font-weight:600;overflow-wrap:anywhere}
+.rank .meta{display:block;font-weight:400;font-size:.82rem;color:var(--muted)}
+.rank .bar{display:block;height:6px;border-radius:3px;margin-top:4px;background:var(--c0)}
+.rank .v{font-variant-numeric:tabular-nums;font-weight:600}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right}
+td.nmcell{white-space:normal;min-width:12em}
+footer{font-size:.8rem;color:var(--muted)}
+.error{color:var(--bad)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <h1>Juleølsmaking</h1>
+    <p class="lede"><b id="totBeers">—</b> juleøl smakt over <b id="totYears">—</b> år. I <b class="selYear">—</b> ble det <b id="selBeers">—</b> øl med snittkarakter <b id="selAvg">—</b>.</p>
+    <div class="yearrow">
+      <select id="yearsel" aria-label="Velg år"></select>
+      <span class="muted small">Velg år, eller klikk på en søyle i «Antall øl per år».</span>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="card"><div class="kpi-label">Antall øl</div><div class="kpi-val" id="kBeers">—</div><div class="kpi-sub"><span id="kBeersD"></span> <span class="kPrev"></span></div></div>
+    <div class="card"><div class="kpi-label">Snittkarakter</div><div class="kpi-val" id="kAvg">—</div><div class="kpi-sub"><span id="kAvgD"></span> <span class="kPrev"></span></div></div>
+    <div class="card"><div class="kpi-label">Snitt styrke (ABV %)</div><div class="kpi-val" id="kAbv">—</div><div class="kpi-sub"><span id="kAbvD"></span> <span class="kPrev"></span></div></div>
+    <div class="card"><div class="kpi-label">Årets beste</div><div class="kpi-best" id="kBest">—</div><div class="kpi-sub"><span id="kBestBr"></span> · snitt <span id="kBestAvg"></span></div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Antall øl per år</h2>
+      <p class="muted">Valgt år er uthevet. Klikk på en søyle for å bytte år.</p>
+      <div class="chart" id="barYears"></div>
+    </section>
+    <section class="card">
+      <h2>Snittkarakter per år og smaker</h2>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="lineTasters"></div>
+    </section>
+    <section class="card">
+      <h2>Styrke mot karakter</h2>
+      <p class="muted">Hver prikk er ett øl. Valgt år i farge, resten i grått.</p>
+      <div class="chart" id="scatter"></div>
+    </section>
+    <section class="card">
+      <h2>Pallen <span class="selYear"></span></h2>
+      <ol class="rank" id="podium"></ol>
+      <h3>Flest øl på én dag</h3>
+      <div class="tablewrap"><table><thead><tr><th>Dato</th><th class="num">Øl</th></tr></thead><tbody id="days"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>All-time greats</h2>
+      <p class="muted">De ti høyest rangerte ølene på tvers av alle år.</p>
+      <ol class="rank" id="top10"></ol>
+    </section>
+    <section class="card">
+      <h2>Smakere</h2>
+      <p class="muted">Antall øl hver smaker har gitt karakter, og snittet deres.</p>
+      <div class="tablewrap"><table><thead><tr><th>Navn</th><th class="num">Øl vurdert</th><th class="num">Snitt</th><th>Første år</th></tr></thead><tbody id="tasterTable"></tbody></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Alle øl i <span class="selYear"></span></h2>
+    <p class="muted">Sortert etter snitt. Tom karakter betyr N/a. Bare smakere som var med det året vises.</p>
+    <div class="tablewrap"><table><thead id="yearHead"></thead><tbody id="yearTable"></tbody></table></div>
+  </section>
+
+  <footer>Data fra regnearket Juleølsmaking, 2015–2025. Karakterer fra 0 til 5.</footer>
+</main>
+
+<script>
+(() => {
+  const DATA_URL = 'data/juleol-2015-2025.json';
+  const BASE_TASTERS = ['Audun', 'Bjørn', 'Morten'];
+  const loc = d3.formatLocale({ decimal: ',', thousands: ' ', grouping: [3], currency: ['', ' kr'], minus: '−' });
+  const f2 = loc.format('.2f'), f1 = loc.format('.1f'), fi = loc.format(',d');
+  const sgn = (v, f) => (v > 0 ? '+' : '') + f(v);
+  const fdate = (s) => { if (!s) return ''; const [y, m, d] = String(s).split('-'); return `${d}.${m}.${y}`; };
+  const color = (i) => `var(--c${i % 8})`;
+  const mean = (xs) => { const v = xs.filter((x) => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null; };
+  const $ = (id) => document.getElementById(id);
+  const setText = (sel, t) => document.querySelectorAll(sel).forEach((el) => { el.textContent = t; });
+
+  let all = [], years = [], tasters = [], sel = null;
+
+  function prepare(history) {
+    all = history.map((r, i) => {
+      const scores = {};
+      [['Audun', r.audun], ['Bjørn', r.bjorn], ['Morten', r.morten]].forEach(([k, v]) => { if (v !== null && v !== undefined) scores[k] = Number(v); });
+      return { id: 'h' + i, year: Number(r.year), name: r.name, brewery: r.brewery, abv: r.abv, date: r.date, avg: r.avg, scores };
+    });
+    const names = BASE_TASTERS.slice();
+    all.forEach((r) => Object.keys(r.scores).forEach((n) => { if (!names.includes(n)) names.push(n); }));
+    tasters = names.map((name) => {
+      const rs = all.filter((r) => r.scores[name] !== undefined);
+      return { name, beers: rs.length, avg: mean(rs.map((r) => r.scores[name])), firstYear: rs.length ? Math.min(...rs.map((r) => r.year)) : null };
+    });
+    const by = d3.group(all, (r) => r.year);
+    years = [...by.keys()].sort((a, b) => a - b).map((year) => {
+      const rs = by.get(year);
+      const per = {}; names.forEach((t) => { per[t] = mean(rs.map((r) => r.scores[t])); });
+      return { year, beers: rs.length, avg: mean(rs.map((r) => r.avg)), abv: mean(rs.map((r) => r.abv)), days: new Set(rs.map((r) => r.date)).size, per };
+    });
+  }
+
+  function tip(el) {
+    const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t);
+    return {
+      show(ev, lines) {
+        t.replaceChildren(); lines.forEach(([txt, cls], i) => { if (i) t.appendChild(document.createElement('br')); const s = document.createElement(cls || 'span'); s.textContent = txt; t.appendChild(s); });
+        t.hidden = false; const b = el.getBoundingClientRect(); let x = ev.clientX - b.left + 12; const y = ev.clientY - b.top + 12;
+        if (x + t.offsetWidth > el.clientWidth) x = Math.max(0, ev.clientX - b.left - t.offsetWidth - 12);
+        t.style.left = x + 'px'; t.style.top = y + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+
+  function setYear(y, push) {
+    sel = years.some((r) => r.year === y) ? y : years[years.length - 1].year;
+    if (push) history.replaceState(null, '', '#' + sel);
+    render();
+  }
+
+  function renderText() {
+    const cur = years.find((r) => r.year === sel);
+    const prev = years.find((r) => r.year === sel - 1) || null;
+    const best = all.filter((r) => r.year === sel && r.avg !== null).sort((a, b) => b.avg - a.avg)[0];
+    $('totBeers').textContent = fi(all.length);
+    $('totYears').textContent = years.length;
+    setText('.selYear', String(sel));
+    $('selBeers').textContent = cur.beers; $('selAvg').textContent = f2(cur.avg);
+    $('kBeers').textContent = cur.beers; $('kAvg').textContent = f2(cur.avg); $('kAbv').textContent = f2(cur.abv);
+    $('kBest').textContent = best ? best.name : '—'; $('kBestBr').textContent = best ? best.brewery : ''; $('kBestAvg').textContent = best ? f2(best.avg) : '—';
+    const delta = (id, v, fmt, goodUp) => { const el = $(id); el.className = ''; if (v === null) { el.textContent = ''; return; } el.textContent = sgn(v, fmt); if (goodUp !== null && v !== 0) el.className = (v > 0) === goodUp ? 'up' : 'down'; };
+    delta('kBeersD', prev ? cur.beers - prev.beers : null, String, null);
+    delta('kAvgD', prev ? Math.round((cur.avg - prev.avg) * 100) / 100 : null, f2, true);
+    delta('kAbvD', prev ? Math.round((cur.abv - prev.abv) * 100) / 100 : null, f2, null);
+    setText('.kPrev', prev ? 'mot ' + prev.year : 'første år');
+    const s = $('yearsel'); s.value = String(sel);
+  }
+
+  function renderBars() {
+    const el = $('barYears'); el.replaceChildren();
+    const W = el.clientWidth || 400, H = 240, m = { t: 22, r: 4, b: 24, l: 4 };
+    const x = d3.scaleBand().domain(years.map((r) => r.year)).range([m.l, W - m.r]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(years, (r) => r.beers)]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Søylediagram over antall øl smakt per år');
+    const step = x.bandwidth() < 26 ? 2 : 1;
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((v, i) => (i % step === 0 || v === sel ? String(v).slice(step === 2 ? 2 : 0) : '')));
+    const tp = tip(el);
+    const g = svg.append('g').selectAll('g').data(years).join('g').style('cursor', 'pointer')
+      .on('click', (ev, r) => setYear(r.year, true))
+      .on('mousemove', (ev, r) => tp.show(ev, [[String(r.year), 'b'], [r.beers + ' øl på ' + r.days + ' dager'], ['Snitt ' + f2(r.avg) + ' · ABV ' + f2(r.abv)]]))
+      .on('mouseleave', () => tp.hide());
+    g.append('rect').attr('x', (r) => x(r.year)).attr('width', x.bandwidth()).attr('y', (r) => y(r.beers)).attr('height', (r) => y(0) - y(r.beers)).attr('rx', 2)
+      .style('fill', color(0)).style('opacity', (r) => (r.year === sel ? 1 : 0.35));
+    g.append('text').attr('x', (r) => x(r.year) + x.bandwidth() / 2).attr('y', (r) => y(r.beers) - 5).attr('text-anchor', 'middle')
+      .style('font-size', '12px').style('fill', 'var(--fg)').text((r) => r.beers);
+  }
+
+  function renderLine() {
+    const series = [['__avg', 'Snitt', 0]].concat(tasters.map((t, i) => [t.name, t.name, i + 1]));
+    const val = (r, f) => (f === '__avg' ? r.avg : r.per[f]);
+    const lg = $('legend');
+    lg.replaceChildren(...series.map(([, l, ci]) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = color(ci); s.append(i, document.createTextNode(l)); return s; }));
+    const el = $('lineTasters'); el.replaceChildren();
+    const W = el.clientWidth || 400, H = 240, m = { t: 10, r: 8, b: 24, l: 34 };
+    const vals = years.flatMap((r) => series.map(([f]) => val(r, f))).filter((v) => v !== null && v !== undefined);
+    const y = d3.scaleLinear().domain([Math.floor((d3.min(vals) - 0.05) * 10) / 10, Math.ceil((d3.max(vals) + 0.05) * 10) / 10]).range([H - m.b, m.t]);
+    const x = d3.scalePoint().domain(years.map((r) => r.year)).range([m.l + 6, W - m.r - 6]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Linjediagram over snittkarakter per år, totalt og for hver smaker');
+    svg.append('g').attr('class', 'gridl').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(f1));
+    const step = W < 420 ? 2 : 1;
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((v, i) => (i % step === 0 ? String(v) : '')));
+    svg.append('line').attr('x1', x(sel)).attr('x2', x(sel)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--axis)').style('stroke-dasharray', '3 3');
+    const tp = tip(el);
+    series.slice().reverse().forEach(([f, , ci]) => {
+      const ok = (r) => val(r, f) !== null && val(r, f) !== undefined;
+      svg.append('path').datum(years).attr('d', d3.line().defined(ok).x((r) => x(r.year)).y((r) => y(val(r, f))))
+        .style('fill', 'none').style('stroke', color(ci)).style('stroke-width', ci === 0 ? 3 : 1.75);
+      svg.append('g').selectAll('circle').data(years.filter(ok)).join('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(val(r, f))).attr('r', ci === 0 ? 4 : 3)
+        .style('fill', color(ci))
+        .on('mousemove', (ev, r) => tp.show(ev, [[String(r.year), 'b'], ...series.filter(([g]) => val(r, g) !== null && val(r, g) !== undefined).map(([g, l]) => [l + ': ' + f2(val(r, g))])]))
+        .on('mouseleave', () => tp.hide());
+    });
+  }
+
+  function renderScatter() {
+    const el = $('scatter'); el.replaceChildren();
+    const pts = all.filter((r) => r.abv !== null && r.avg !== null);
+    const W = el.clientWidth || 400, H = 260, m = { t: 10, r: 10, b: 34, l: 34 };
+    const x = d3.scaleLinear().domain([0, Math.max(20, d3.max(pts, (r) => r.abv))]).nice().range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, 5]).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Spredningsplott av alkoholstyrke mot snittkarakter for hvert øl');
+    svg.append('g').attr('class', 'gridl').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 420 ? 5 : 8).tickFormat((v) => v + ' %'));
+    const tp = tip(el);
+    const ordered = pts.slice().sort((a, b) => (a.year === sel) - (b.year === sel));
+    svg.append('g').selectAll('circle').data(ordered).join('circle').attr('cx', (r) => x(r.abv)).attr('cy', (r) => y(r.avg)).attr('r', (r) => (r.year === sel ? 5 : 3.5))
+      .style('fill', (r) => (r.year === sel ? color(0) : 'var(--muted-dot)')).style('opacity', (r) => (r.year === sel ? 0.95 : 0.6))
+      .style('stroke', (r) => (r.year === sel ? 'var(--panel)' : 'none'))
+      .on('mousemove', (ev, r) => tp.show(ev, [[r.name, 'b'], [r.brewery + ' · ' + r.year], ['ABV ' + f1(r.abv) + ' % · snitt ' + f2(r.avg)]]))
+      .on('mouseleave', () => tp.hide());
+  }
+
+  function rankList(id, rows, showYear) {
+    const ol = $(id);
+    ol.replaceChildren(...rows.map((r, i) => {
+      const li = document.createElement('li');
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = (i + 1) + '.';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
+      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = r.brewery + ' · ' + (r.abv !== null ? f1(r.abv) + ' %' : 'ABV ukjent') + (showYear ? ' · ' + r.year : '');
+      const bar = document.createElement('span'); bar.className = 'bar'; bar.style.width = Math.max(4, (r.avg / 5) * 100) + '%';
+      nm.append(meta, bar);
+      const v = document.createElement('span'); v.className = 'v'; v.textContent = f2(r.avg);
+      li.append(n, nm, v); return li;
+    }));
+  }
+
+  function renderTables() {
+    const yb = all.filter((r) => r.year === sel).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || a.name.localeCompare(b.name));
+    rankList('podium', yb.filter((r) => r.avg !== null).slice(0, 3), false);
+    const names = tasters.map((t) => t.name).filter((n) => yb.some((r) => r.scores[n] !== undefined));
+    const tr = document.createElement('tr');
+    const th = (l, num) => { const c = document.createElement('th'); c.textContent = l; if (num) c.className = 'num'; return c; };
+    tr.append(th('Navn'), th('Bryggeri'), th('ABV', true), th('Dato'), ...names.map((n) => th(n, true)), th('Snitt', true));
+    $('yearHead').replaceChildren(tr);
+    const sc = (v) => (v === null || v === undefined ? '' : f2(v));
+    $('yearTable').replaceChildren(...yb.map((r) => {
+      const row = document.createElement('tr');
+      [[r.name, 'nmcell'], [r.brewery, ''], [r.abv === null ? '' : f1(r.abv), 'num'], [fdate(r.date), ''], ...names.map((n) => [sc(r.scores[n]), 'num']), [sc(r.avg), 'num']]
+        .forEach(([t, c]) => { const td = document.createElement('td'); if (c) td.className = c; td.textContent = t; row.appendChild(td); });
+      return row;
+    }));
+  }
+
+  function renderStatic() {
+    rankList('top10', all.filter((r) => r.avg !== null).sort((a, b) => b.avg - a.avg || a.date.localeCompare(b.date)).slice(0, 10), true);
+    const days = [...d3.rollup(all, (v) => v.length, (r) => r.date)].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0])).slice(0, 5);
+    $('days').replaceChildren(...days.map(([d, n]) => { const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = fdate(d); const b = document.createElement('td'); b.className = 'num'; b.textContent = n; tr.append(a, b); return tr; }));
+    $('tasterTable').replaceChildren(...tasters.map((t) => { const tr = document.createElement('tr'); [[t.name, ''], [String(t.beers), 'num'], [t.avg === null ? '—' : f2(t.avg), 'num'], [t.firstYear === null ? '—' : String(t.firstYear), '']].forEach(([x, c]) => { const td = document.createElement('td'); if (c) td.className = c; td.textContent = x; tr.appendChild(td); }); return tr; }));
+    const s = $('yearsel');
+    s.replaceChildren(...years.slice().reverse().map((r) => new Option(String(r.year), String(r.year))));
+    s.addEventListener('change', () => setYear(Number(s.value), true));
+  }
+
+  function render() { renderText(); renderBars(); renderLine(); renderScatter(); renderTables(); }
+
+  fetch(DATA_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((rows) => {
+    prepare(rows); renderStatic();
+    setYear(Number(location.hash.slice(1)), false);
+    let w = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; render(); } });
+  }).catch(() => {
+    const p = document.createElement('p'); p.className = 'error'; p.textContent = 'Klarte ikke å laste dataene.'; document.querySelector('.wrap').prepend(p);
+  });
+})();
+</script>
+</body>
+</html>
